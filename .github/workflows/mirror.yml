@@ -1,0 +1,30 @@
+name: mirror-eglantine
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch snapshot
+        run: |
+          curl -fL -o /tmp/eglantine-nx2.zip https://codeload.github.com/Eglantine-Community/Eglantine/zip/refs/heads/nx2
+          sha256sum /tmp/eglantine-nx2.zip | awk '{print $1}' > /tmp/eglantine-nx2.zip.sha256
+          ls -l /tmp/eglantine-nx2.zip
+      - name: Split and commit
+        run: |
+          mkdir -p source/eglantine
+          cp /tmp/eglantine-nx2.zip.sha256 source/eglantine/eglantine-nx2.zip.sha256
+          cd source/eglantine
+          split -b 3000000 -d -a 2 /tmp/eglantine-nx2.zip part-
+          for f in part-*; do mv "$f" "$f.zip"; done
+          cd ../..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source
+          git commit -m "add eglantine nx2 snapshot parts [skip ci]" || echo nothing
+          git push
